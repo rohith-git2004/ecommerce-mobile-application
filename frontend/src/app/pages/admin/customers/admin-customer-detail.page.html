@@ -1,0 +1,92 @@
+<div class="page-head">
+  <div>
+    <h1>{{ customer?.fullName || 'Customer Details' }}</h1>
+    <p>{{ customer?.customerCode }} · {{ customer?.email }}</p>
+  </div>
+  <a routerLink="/admin/customers" class="abtn back-btn">&larr; Back to Customers</a>
+</div>
+
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+@if (customer) {
+  <div class="kpi-grid">
+    <div class="admin-card kpi"><small>Total Orders</small><b>{{ customer.stats?.totalOrders || 0 }}</b></div>
+    <div class="admin-card kpi ok"><small>Total Purchased</small><b>{{ money(customer.stats?.totalPurchasedAmount) }}</b></div>
+    <div class="admin-card kpi warn"><small>Outstanding Payment</small><b>{{ money(customer.stats?.outstandingAmount) }}</b></div>
+    <div class="admin-card kpi"><small>Status</small><b>{{ customer.status }}</b></div>
+  </div>
+
+  <div class="grid2">
+    <div class="admin-card">
+      <h3>Personal &amp; Contact Information</h3>
+      <div class="kv">
+        <span>Customer Code</span><b>{{ customer.customerCode }}</b>
+        <span>Full Name</span><b>{{ customer.fullName }}</b>
+        <span>Email</span><span>{{ customer.email }}</span>
+        <span>Phone</span><span>{{ customer.phone || '—' }}</span>
+        <span>Legacy ERP Mapping</span><span>{{ customer.legacyCustomerName || 'None' }}</span>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h3>Billing &amp; Shipping Addresses</h3>
+      <div class="addr-block">
+        <b>Billing Address:</b>
+        <p>@if (customer.billingAddress) { {{ customer.billingAddress.recipientName }}, {{ customer.billingAddress.line1 }}, {{ customer.billingAddress.city }}, {{ customer.billingAddress.country }} } @else { Not provided }</p>
+      </div>
+      <div class="addr-block">
+        <b>Shipping Address:</b>
+        <p>@if (customer.shippingAddress) { {{ customer.shippingAddress.recipientName }}, {{ customer.shippingAddress.line1 }}, {{ customer.shippingAddress.city }}, {{ customer.shippingAddress.country }} } @else { Not provided }</p>
+      </div>
+    </div>
+  </div>
+
+  @if (customer.legacyErpSummary) {
+    <div class="admin-card legacy-box">
+      <h3>Legacy ERP_SALES Summary (Read-Only)</h3>
+      <div class="leg-row">
+        <span>Legacy Vouchers: <b>{{ customer.legacyErpSummary.LegacyVoucherCount }}</b></span>
+        <span>Total Qty: <b>{{ customer.legacyErpSummary.LegacyTotalQty }}</b></span>
+        <span>Historical Sales: <b>{{ money(customer.legacyErpSummary.LegacyTotalSales) }}</b></span>
+        <span>Legacy Receivable: <b>{{ money(customer.legacyErpSummary.LegacyReceivable) }}</b></span>
+      </div>
+    </div>
+  }
+
+  <div class="grid2">
+    <div class="admin-card">
+      <h3>Order History</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Order Status</th><th>Payment</th></tr></thead>
+          <tbody>
+            @for (o of orders; track o.orderId) {
+              <tr>
+                <td><a [routerLink]="['/admin/orders', o.orderId]" class="lnk"><b>{{ o.orderNumber }}</b></a></td>
+                <td>{{ dateStr(o.orderDate) }}</td><td>{{ money(o.grandTotal) }}</td>
+                <td>{{ o.orderStatus }}</td><td>{{ o.paymentStatus }}</td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="empty">No orders found.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h3>Payment History</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Transaction</th><th>Order</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            @for (p of payments; track p.transactionId) {
+              <tr>
+                <td><code>{{ p.transactionCode }}</code></td><td>{{ p.orderNumber }}</td>
+                <td>{{ p.paymentMethod }} · {{ p.transactionType }}</td><td>{{ money(p.amount) }}</td><td>{{ p.status }}</td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="empty">No payment transactions yet.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}

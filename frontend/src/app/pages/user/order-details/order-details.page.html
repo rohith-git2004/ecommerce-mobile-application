@@ -1,0 +1,30 @@
+<div class="page">
+  <div class="back-bar"><a class="back-btn" routerLink="/orders">&larr; Back to My Orders</a></div>
+  <p class="err" *ngIf="error">{{ error }}</p>
+  <ng-container *ngIf="order">
+    <p class="card ok" *ngIf="paid && step >= 0">✔ Payment successful (test). Your order is confirmed.</p>
+    <div class="card">
+      <div class="row"><b>Order #{{ order.id }}</b><span class="tag" [ngClass]="order.status">{{ label[order.status] || order.status }}</span></div>
+      <small>Ordered on {{ order.created }}</small>
+    </div>
+    <div class="card" *ngIf="step >= 0">
+      <h3>Delivery status</h3>
+      <ol><li *ngFor="let s of steps; let i = index" [class.done]="i <= step">{{ label[s] }}</li></ol>
+    </div>
+    <button class="btn orange" *ngIf="order.status === 'PENDING'" routerLink="/shop/payment" [queryParams]="{ order: order.id }">Complete payment</button>
+    <div class="card">
+      <h3>Products</h3>
+      <div class="row line" *ngFor="let l of order.items">
+        <span>{{ l.name }}<br><small>{{ l.qty }} × AED {{ l.price | number:'1.2-2' }}</small></span><b>AED {{ l.amount | number:'1.2-2' }}</b>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Payment details</h3>
+      <div class="row"><span>Method</span><span>{{ step >= 0 ? 'Test payment' : '-' }}</span></div>
+      <div class="row"><span>Payment status</span><span>{{ step >= 0 ? 'Paid (test)' : 'Not paid' }}</span></div>
+      <div class="row"><span>Subtotal</span><span>AED {{ order.subtotal | number:'1.2-2' }}</span></div>
+      <div class="row"><span>VAT</span><span>AED {{ order.vat | number:'1.2-2' }}</span></div>
+      <div class="row total"><span>Total</span><span>AED {{ order.total | number:'1.2-2' }}</span></div>
+    </div>
+  </ng-container>
+</div>

@@ -1,0 +1,53 @@
+<header class="glass top">
+  <button class="burger" type="button" (click)="menuOpen = true; popOpen = false" aria-label="Open menu">
+    <svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></svg>
+  </button>
+  <img src="assets/logo.jpg" alt="EuroCloud Admin">
+  <div class="t">
+    <b>EuroCloud Admin</b>
+    <small>Welcome, {{ auth.admin?.fullName || auth.admin?.email || 'Administrator' }}</small>
+  </div>
+  <button class="avatar" type="button" (click)="popOpen = !popOpen" aria-label="Profile">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5z"/></svg>
+    <span class="dot"></span>
+  </button>
+</header>
+
+@if (popOpen) {
+  <div class="back" (click)="popOpen = false"></div>
+  <div class="glass pop">
+    <button type="button" (click)="goSettings()">Settings</button>
+    <button type="button" class="out" (click)="logout()">Logout</button>
+  </div>
+}
+
+<main><router-outlet /></main>
+
+<div class="scrim" [class.on]="menuOpen" (click)="menuOpen = false"></div>
+
+<aside class="drawer" [class.on]="menuOpen" aria-label="Admin Menu">
+  <div class="dh">
+    <img src="assets/logo.jpg" alt="EuroCloud Admin">
+    <button type="button" (click)="menuOpen = false" aria-label="Close menu">&times;</button>
+  </div>
+  <nav class="nav">
+    <ng-container *ngTemplateOutlet="tree; context: { $implicit: menu }" />
+  </nav>
+</aside>
+
+<ng-template #tree let-items>
+  @for (m of items; track m.title) {
+    @if (m.children) {
+      <div class="grp" [class.open]="isOpen(m)">
+        <button type="button" (click)="toggle(m)"><span>{{ m.title }}</span><span class="chev">&#9656;</span></button>
+        @if (isOpen(m)) {
+          <div class="kids">
+            <ng-container *ngTemplateOutlet="tree; context: { $implicit: m.children }" />
+          </div>
+        }
+      </div>
+    } @else {
+      <button type="button" class="leaf" [class.exit]="m.action === 'logout'" [class.cur]="isCurrent(m)" (click)="go(m)">{{ m.title }}</button>
+    }
+  }
+</ng-template>

@@ -1,0 +1,31 @@
+<div class="page">
+  <div class="back-bar"><a class="back-btn" routerLink="/shop">&larr; Back to Shop</a></div>
+  <p class="err" *ngIf="error">{{ error }}</p>
+  <p *ngIf="!item && !error">Loading…</p>
+  <ng-container *ngIf="item">
+    <div class="card">
+      <div class="gallery" *ngIf="product.images?.length || product.imageUrl">
+        <img class="main-img" [src]="imgSrc(product.imageUrl || product.images?.[0])" [alt]="item.name">
+        <div class="thumbs" *ngIf="(product.images?.length || 0) > 1">
+          <img *ngFor="let img of product.images" [src]="imgSrc(img)" [alt]="item.name" (click)="selectImage(img)">
+        </div>
+      </div>
+      <h2>{{ item.name }}</h2>
+      <div class="row"><b class="price">{{ item.price ? 'AED ' + (item.price | number:'1.2-2') : 'Ask for price' }}</b><span class="tag" [class.EXPIRED]="!stock(item)">{{ stock(item) ? 'In stock' : 'Out of stock' }}</span></div>
+      <div class="row line"><span>Main product code</span><b>{{ item.mainCode }}</b></div>
+      <div class="row line"><span>System code</span><b>{{ item.id }}</b></div>
+      <div class="row line"><span>Stock WH-MAIN</span><b>{{ item.mainQty | number }}</b></div>
+      <div class="row line"><span>Stock DXB WH</span><b>{{ item.dxbQty | number }}</b></div>
+    </div>
+    <button class="btn" [disabled]="!stock(item) || !item.price" (click)="cart.add(item)">{{ inCart() ? 'Add one more' : 'Add to Cart' }}</button>
+    <button class="btn wish" (click)="wish.toggle(item)">{{ wish.has(item.id) ? '♥ Remove from Wishlist' : '♡ Add to Wishlist' }}</button>
+    <button class="btn orange" *ngIf="cart.items.length" routerLink="/shop/payment">Checkout ({{ cart.items.length }})</button>
+    <h3>Part numbers</h3>
+    <div class="card" *ngFor="let p of product.parts">
+      <div class="row line"><span>Product code</span><b>{{ p.productCode || '-' }}</b></div>
+      <div class="row line"><span>OEM number</span><b>{{ p.oem || '-' }}</b></div>
+      <div class="row line"><span>Brand</span><b>{{ p.brandCode || '-' }} · {{ p.brandName || '-' }}</b></div>
+      <div class="row line"><span>Manufacturer</span><b>{{ p.manufCode || '-' }} · {{ p.manufName || '-' }}</b></div>
+    </div>
+  </ng-container>
+</div>

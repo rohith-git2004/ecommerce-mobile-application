@@ -1,0 +1,43 @@
+<section class="wrap">
+  <form class="glass lc pop-in" (ngSubmit)="submit()">
+    <img src="assets/logo.jpg" alt="EuroCloud ERP">
+    <h1>Create Account</h1>
+    <p class="sub">Enter your name, email, and password</p>
+
+    <div class="fld">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5z"/></svg>
+      <input name="fullName" type="text" placeholder="Full Name" autocomplete="name" [(ngModel)]="fullName">
+    </div>
+
+    <div class="fld">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm8 6 8-5H4l8 5z"/></svg>
+      <input name="email" type="email" placeholder="Email Id" autocomplete="email" [(ngModel)]="email">
+    </div>
+
+    <div class="fld">
+      <svg viewBox="0 0 24 24"><path d="M8 4a5 5 0 0 0-1 9.9L14 21h3v-3h3v-3h-3l-2.6-2.6A5 5 0 0 0 8 4zm-1.5 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+      <input name="password" [type]="showPw ? 'text' : 'password'" placeholder="Password (min 6 chars)" autocomplete="new-password" [(ngModel)]="password">
+      <button type="button" class="eye" (click)="showPw = !showPw" aria-label="Show password">
+        <svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9 1 12c1.7 3 5.5 7 11 7s9.3-4 11-7c-1.7-3-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+      </button>
+    </div>
+
+    <div class="fld">
+      <svg viewBox="0 0 24 24"><path d="M8 4a5 5 0 0 0-1 9.9L14 21h3v-3h3v-3h-3l-2.6-2.6A5 5 0 0 0 8 4zm-1.5 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+      <input name="confirmPassword" [type]="showConfirm ? 'text' : 'password'" placeholder="Confirm Password" autocomplete="new-password" [(ngModel)]="confirmPassword">
+      <button type="button" class="eye" (click)="showConfirm = !showConfirm" aria-label="Show confirm password">
+        <svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9 1 12c1.7 3 5.5 7 11 7s9.3-4 11-7c-1.7-3-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+      </button>
+    </div>
+
+    @if (error) { <div class="err">{{ error }}</div> }
+
+    <button class="btn pri go" type="submit" [disabled]="busy">
+      {{ busy ? 'Please wait…' : 'Create Account' }}
+    </button>
+
+    <div class="foot-links">
+      <a routerLink="/login" class="back-pill">&larr; Back to Login</a>
+    </div>
+  </form>
+</section>

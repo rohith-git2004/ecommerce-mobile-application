@@ -1,0 +1,181 @@
+<div class="page-head">
+  <div>
+    <h1>Admin &amp; ERP Dashboard</h1>
+    <p>Unified E-Commerce Portal metrics (ERP_ADMIN_PORTAL), live ERP Financial Overview, and Legacy ERP_SALES summary</p>
+  </div>
+
+  <div class="filters">
+    <a routerLink="/admin/ai-assistant" class="abtn primary">AI Assistant (Text &amp; Voice)</a>
+    <a routerLink="/admin/chart-builder" class="abtn">Chart Builder</a>
+    <select class="aselect" [(ngModel)]="range" (ngModelChange)="onRangeChange()">
+      <option value="all">All Time</option>
+      <option value="today">Today</option>
+      <option value="week">This Week</option>
+      <option value="month">This Month</option>
+      <option value="year">This Year</option>
+      <option value="custom">Custom Date Range</option>
+    </select>
+    @if (range === 'custom') {
+      <input type="date" class="ainput" [(ngModel)]="fromDate">
+      <input type="date" class="ainput" [(ngModel)]="toDate">
+      <button class="abtn primary sm" (click)="loadAll()">Apply</button>
+    }
+    <button class="abtn" (click)="loadAll()" [disabled]="loading">{{ loading ? 'Refreshing...' : 'Refresh' }}</button>
+  </div>
+</div>
+
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+<!-- 1. E-Commerce Admin Portal KPIs -->
+<h2 class="sec-label">E-Commerce Store &amp; Order Overview</h2>
+@if (stats) {
+  <div class="kpi-grid">
+    <div class="admin-card kpi"><small>Total Orders</small><b>{{ stats.totalOrders }}</b></div>
+    <div class="admin-card kpi warn"><small>Pending Orders</small><b>{{ stats.pendingOrders }}</b></div>
+    <div class="admin-card kpi info"><small>Processing Orders</small><b>{{ stats.processingOrders }}</b></div>
+    <div class="admin-card kpi ok"><small>Completed Orders</small><b>{{ stats.completedOrders }}</b></div>
+    <div class="admin-card kpi bad"><small>Cancelled Orders</small><b>{{ stats.cancelledOrders }}</b></div>
+    <div class="admin-card kpi ok"><small>Store Revenue</small><b>{{ money(stats.totalRevenue) }}</b></div>
+    <div class="admin-card kpi"><small>Total Customers</small><b>{{ stats.totalCustomers }}</b></div>
+    <div class="admin-card kpi"><small>Total Products</small><b>{{ stats.totalProducts }}</b></div>
+    <div class="admin-card kpi ok"><small>Payments Received</small><b>{{ money(stats.totalPaymentsReceived) }}</b></div>
+    <div class="admin-card kpi warn"><small>Pending Payments</small><b>{{ money(stats.pendingPayments) }}</b></div>
+    <div class="admin-card kpi"><small>COD Payments</small><b>{{ money(stats.codPayments) }}</b></div>
+    <div class="admin-card kpi info"><small>Online Payments</small><b>{{ money(stats.onlinePayments) }}</b></div>
+  </div>
+}
+
+<div class="charts-grid">
+  <div class="admin-card"><h3>Monthly Store Sales</h3><div class="cv"><canvas #salesChart></canvas></div></div>
+  <div class="admin-card"><h3>Monthly Store Orders</h3><div class="cv"><canvas #ordersChart></canvas></div></div>
+  <div class="admin-card"><h3>Payment Method Breakdown</h3><div class="cv"><canvas #payChart></canvas></div></div>
+</div>
+
+<!-- 2. Live ERP Financial Overview (from FAGEuroCloud Cube) -->
+<div class="erp-head">
+  <h2 class="sec-label">ERP Financial Overview (All Posted Vouchers)</h2>
+  <button class="abtn sm" (click)="refreshErp()" [disabled]="erpBusy">{{ erpBusy ? 'Refreshing ERP...' : 'Refresh ERP Cube' }}</button>
+</div>
+
+@if (erpError) { <div class="aalert bad">{{ erpError }}</div> }
+
+<div class="kpi-grid">
+  @for (k of erpKpis; track k.key) {
+    <div class="admin-card kpi" [class.ok]="k.key === 'sales' || k.key === 'profit'" [class.info]="k.key === 'recv'" [class.warn]="k.key === 'pay'">
+      <small>ERP {{ k.label }}</small>
+      <b>{{ erpData ? intFmt(erpData.kpi[k.key]) : '—' }}</b>
+    </div>
+  }
+</div>
+
+<div class="two-col">
+  <div class="admin-card">
+    <h3>ERP Sales vs Purchases — Last 12 Months</h3>
+    <div class="cv"><canvas #erpMonthlyChart></canvas></div>
+  </div>
+  <div class="admin-card">
+    <h3>ERP Sales by {{ (erpData?.topBy || 'region').toLowerCase() }} — Top 6</h3>
+    <div class="cv"><canvas #erpTopChart></canvas></div>
+  </div>
+</div>
+
+<!-- 3. Legacy ERP_SALES Reference -->
+@if (legacySummary) {
+  <div class="admin-card legacy-banner">
+    <div>
+      <b>Legacy ERP_SALES Reference (Read-Only)</b>
+      <small>Historical ERP_SALES.dbo.SalesData vouchers kept separate from Admin Portal totals</small>
+    </div>
+    <div class="leg-vals">
+      <span>Vouchers: <b>{{ legacySummary.voucherCount }}</b></span>
+      <span>Historical Sales: <b>{{ money(legacySummary.totalSales) }}</b></span>
+      <span>Historical Profit: <b>{{ money(legacySummary.totalProfit) }}</b></span>
+    </div>
+  </div>
+}
+
+<!-- 4. Recent Orders, Transactions, Top Products, Latest Customers -->
+<div class="two-col">
+  <div class="admin-card">
+    <div class="sec-head"><h3>Recent Orders</h3><a routerLink="/admin/orders" class="lnk">View all</a></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Method</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (o of recentOrders; track o.orderId) {
+            <tr>
+              <td><a [routerLink]="['/admin/orders', o.orderId]" class="lnk">{{ o.orderNumber }}</a></td>
+              <td>{{ o.customerName }}</td>
+              <td>{{ money(o.grandTotal) }}</td>
+              <td>{{ o.paymentMethod }}</td>
+              <td><span class="abadge" [class]="statusTone(o.orderStatus)">{{ o.orderStatus }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="empty">No orders in selected date range.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <div class="sec-head"><h3>Recent Transactions</h3><a routerLink="/admin/payments" class="lnk">View all</a></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Order</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (t of recentTransactions; track t.transactionId) {
+            <tr>
+              <td>{{ t.transactionCode }}</td>
+              <td>{{ t.orderNumber }}</td>
+              <td>{{ t.paymentMethod }} · {{ t.transactionType }}</td>
+              <td>{{ money(t.amount) }}</td>
+              <td><span class="abadge" [class]="statusTone(t.status)">{{ t.status }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="empty">No payment transactions in selected range.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="admin-card">
+    <div class="sec-head"><h3>Top-Selling Products</h3><a routerLink="/admin/products" class="lnk">Manage</a></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Product</th><th>SKU</th><th>Units</th><th>Revenue</th></tr></thead>
+        <tbody>
+          @for (p of topProducts; track p.productId) {
+            <tr><td>{{ p.name }}</td><td>{{ p.sku }}</td><td>{{ p.unitsSold }}</td><td>{{ money(p.revenue) }}</td></tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">No product sales in selected range.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <div class="sec-head"><h3>Latest Customers</h3><a routerLink="/admin/customers" class="lnk">View all</a></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Customer</th><th>Email</th><th>Orders</th><th>Purchased</th></tr></thead>
+        <tbody>
+          @for (c of latestCustomers; track c.customerId) {
+            <tr>
+              <td><a [routerLink]="['/admin/customers', c.customerId]" class="lnk">{{ c.fullName }}</a></td>
+              <td>{{ c.email }}</td>
+              <td>{{ c.totalOrders }}</td>
+              <td>{{ money(c.totalPurchases) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">No customers yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

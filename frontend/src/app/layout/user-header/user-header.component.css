@@ -1,0 +1,23 @@
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;margin:10px;border-radius:20px;display:flex;align-items:center;gap:12px;padding:8px 12px}
+.top img{height:38px;mix-blend-mode:multiply;border-radius:6px}
+.t{flex:1;min-width:0;line-height:1.2}
+.t b,.t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t b{font-size:17px}.t small{color:var(--mute)}
+.burger{order:-1;border:0;background:none;padding:6px;display:flex}.burger svg{width:30px;height:30px;fill:var(--ink)}
+.ai-btn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.9);background:linear-gradient(135deg,#ffffff,#e6f3ff);color:#1d5fae;font-weight:700;font-size:13px;box-shadow:0 4px 12px rgba(30,120,180,.18);transition:transform .2s}
+.ai-btn:hover{transform:translateY(-1px)}.ai-btn.cur{background:linear-gradient(135deg,#3db8ee,#2f7fd8);color:#fff}
+.ai-btn svg{width:18px;height:18px;fill:currentColor}
+.avatar{position:relative;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,var(--sky2),var(--sky));display:grid;place-items:center;box-shadow:0 4px 12px rgba(30,120,180,.3);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.avatar:active{transform:scale(.9)}.avatar svg{width:24px;height:24px;fill:#fff}
+.dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:var(--ok);border:2px solid #fff;animation:pulse 2.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(31,174,85,.25)}}
+.back{position:fixed;inset:0;z-index:34}
+.pop{position:fixed;right:22px;top:calc(70px + env(safe-area-inset-top,0px));z-index:35;min-width:180px;border-radius:16px;transform-origin:top right;animation:pop .35s cubic-bezier(.34,1.56,.64,1)}
+.pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:14px 18px;font-size:16px}
+.pop button+button{border-top:1px solid rgba(255,255,255,.8)}.pop .out{color:#d93025}
+.pop button:hover{background:rgba(255,255,255,.5)}
+main{max-width:1050px;margin:0 auto;padding:6px 12px 40px}
+@media(max-width:480px){main{padding:4px 8px 24px}.top{margin:8px;padding:8px 10px;gap:6px}.top img{height:30px}.t b{font-size:15px}.ai-btn{height:36px;padding:0 10px;font-size:12px;gap:4px}.ai-btn svg{width:16px;height:16px}.avatar{width:38px;height:38px}}
+@media(max-width:360px){.t small{display:none}.top img{height:26px}.ai-btn span{display:none}.ai-btn{width:36px;padding:0;justify-content:center}}
+@media(min-width:760px){.top{margin:14px auto;max-width:1026px}.top img{height:44px}main{padding:6px 18px 48px}}
+@media(min-width:1100px){main{max-width:1240px}.top{max-width:1216px}}

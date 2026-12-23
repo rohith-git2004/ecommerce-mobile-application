@@ -1,0 +1,90 @@
+<div class="shop">
+  <section class="hero">
+    <h1>EuroCloud ERP<br>E-Commerce</h1>
+    <p>Buy auto spare parts online quickly and easily</p>
+    <button class="orange" (click)="list.scrollIntoView({ behavior: 'smooth' })">Shop now</button>
+  </section>
+
+  <ul class="features"><li *ngFor="let f of features">{{ f }}</li></ul>
+
+  <div class="body">
+    <section #list class="main">
+      <div class="finder">
+        <div class="head"><h2>Auto Spare Parts</h2><span *ngIf="!loading">{{ total | number }} found</span></div>
+        <nav class="modes">
+          <button *ngFor="let m of modes" [class.on]="mode === m.key" (click)="setMode(m.key)">{{ m.label }}</button>
+        </nav>
+
+        <div class="switches">
+          <button role="switch" [attr.aria-checked]="inStockOnly" (click)="toggleStock()"><i></i>In stock only</button>
+        </div>
+
+        <ng-container *ngIf="picking">
+          <div class="chip" *ngIf="picked">{{ picked.name }} <button (click)="pick()" aria-label="Clear selection">✕</button></div>
+          <ng-container *ngIf="!picked">
+            <input type="search" [(ngModel)]="pickText" [placeholder]="'Type a ' + mode + ' name'" [attr.aria-label]="'Find ' + mode">
+            <ul class="options">
+              <li *ngFor="let o of options"><button (click)="pick(o)">{{ o.name }}</button></li>
+              <li class="none" *ngIf="!options.length">No {{ mode }} found</li>
+            </ul>
+          </ng-container>
+        </ng-container>
+
+        <input type="search" *ngIf="!picking || picked" [(ngModel)]="search" (ngModelChange)="onSearch()" aria-label="Search products"
+          [placeholder]="mode === 'code' ? 'Enter product code, OEM no. or system code' : picked ? 'Search within ' + picked.name : 'Search all products'">
+      </div>
+
+      <p class="msg" *ngIf="loading">Loading products…</p>
+      <p class="msg" *ngIf="error">{{ error }}</p>
+      <p class="msg" *ngIf="!loading && !error && !parts.length">No products found. Try another word or code.</p>
+
+      <div class="grid">
+        <article *ngFor="let p of parts">
+          <button class="heart" [class.on]="wish.has(p.id)" (click)="wish.toggle(p)" [attr.aria-pressed]="wish.has(p.id)" aria-label="Wishlist">{{ wish.has(p.id) ? '♥' : '♡' }}</button>
+          <span class="badge" [class.out]="!stock(p)">{{ stock(p) ? 'In stock' : 'Out of stock' }}</span>
+          <div class="thumb" *ngIf="p.imageUrl"><img [src]="imgSrc(p.imageUrl)" [alt]="p.name || p.mainCode" loading="lazy"></div>
+          <h3>{{ p.name || p.mainCode }}</h3>
+          <dl class="fields">
+            <dt>Product code</dt><dd>{{ p.productCode || '-' }}</dd>
+            <dt>Main product code</dt><dd>{{ p.mainCode || '-' }}</dd>
+            <dt>System code</dt><dd>{{ p.id }}</dd>
+            <dt>Brand code</dt><dd>{{ p.brandCode || '-' }}</dd>
+            <dt>Brand name</dt><dd>{{ p.brandName || '-' }}</dd>
+            <dt>Manufacturer code</dt><dd>{{ p.manufCode || '-' }}</dd>
+            <dt>Manufacturer name</dt><dd>{{ p.manufName || '-' }}</dd>
+          </dl>
+          <strong>{{ p.price ? 'AED ' + (p.price | number:'1.2-2') : 'Ask for price' }}</strong>
+          <small>Main {{ p.mainQty | number }}, DXB {{ p.dxbQty | number }}</small>
+          <a class="more" [routerLink]="['/shop/product', p.id]" [queryParams]="{ code: p.productCode }">View full details →</a>
+          <div class="buy" *ngIf="stock(p) && p.price">
+            <div class="step">
+              <button (click)="step(p, -1)" aria-label="Less">−</button><span>{{ getQty(p) }}</span><button (click)="step(p, 1)" aria-label="More">+</button>
+            </div>
+            <button class="blue" (click)="add(p)">Add to Cart</button>
+          </div>
+        </article>
+      </div>
+      <button class="wide" *ngIf="parts.length < total" [disabled]="loading" (click)="load(true)">Load more</button>
+    </section>
+
+    <aside [class.open]="cartOpen">
+      <h2>Your Cart ({{ count }}) <button class="close" (click)="cartOpen = false" aria-label="Close cart">✕</button></h2>
+      <p *ngIf="!count">Your cart is empty. Add a part to start.</p>
+      <div class="line" *ngFor="let l of cart; let i = index">
+        <div><b>{{ l.part.name }}</b><br>AED {{ l.part.price | number:'1.2-2' }}</div>
+        <div class="step">
+          <button (click)="change(i, -1)" aria-label="Less">−</button><span>{{ l.qty }}</span><button (click)="change(i, 1)" aria-label="More">+</button>
+        </div>
+        <button (click)="remove(i)" aria-label="Remove">🗑</button>
+      </div>
+      <dl>
+        <dt>Subtotal</dt><dd>AED {{ subtotal | number:'1.2-2' }}</dd>
+        <dt>VAT (5%)</dt><dd>AED {{ vat | number:'1.2-2' }}</dd>
+        <dt class="total">Total</dt><dd class="total">AED {{ subtotal + vat | number:'1.2-2' }}</dd>
+      </dl>
+      <button class="orange wide" [disabled]="!count" (click)="checkout()">Proceed to Checkout</button>
+    </aside>
+  </div>
+
+  <button class="cartbar blue" (click)="cartOpen = true">View cart ({{ count }}) · AED {{ subtotal + vat | number:'1.2-2' }}</button>
+</div>

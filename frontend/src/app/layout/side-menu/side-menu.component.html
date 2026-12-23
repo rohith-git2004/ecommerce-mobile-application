@@ -1,0 +1,28 @@
+<div class="scrim" [class.on]="open" (click)="closed.emit()"></div>
+
+<aside class="drawer" [class.on]="open" aria-label="Menu">
+  <div class="dh">
+    <img src="assets/logo.jpg" alt="">
+    <button (click)="closed.emit()" aria-label="Close menu">&times;</button>
+  </div>
+  <nav class="nav">
+    <ng-container *ngTemplateOutlet="tree; context: { $implicit: menu }" />
+  </nav>
+</aside>
+
+<ng-template #tree let-items>
+  @for (m of items; track m.title) {
+    @if (m.children) {
+      <div class="grp" [class.open]="isOpen(m)">
+        <button (click)="toggle(m)"><span>{{ m.title }}</span><span class="chev">&#9656;</span></button>
+        @if (isOpen(m)) {
+          <div class="kids">
+            <ng-container *ngTemplateOutlet="tree; context: { $implicit: m.children }" />
+          </div>
+        }
+      </div>
+    } @else {
+      <button class="leaf" [class.exit]="m.action" [class.cur]="isCurrent(m)" (click)="go(m)">{{ m.title }}</button>
+    }
+  }
+</ng-template>

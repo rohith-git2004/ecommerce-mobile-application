@@ -1,0 +1,15 @@
+<div class="page">
+  <div class="back-bar"><a class="back-btn" routerLink="/shop">&larr; Back to Shop</a></div>
+  <h2>My Wishlist</h2>
+  <p *ngIf="!wish.items.length">Your wishlist is empty. <a routerLink="/shop">Shop now</a></p>
+  <div class="card" *ngFor="let p of wish.items">
+    <div class="row">
+      <div><h3>{{ p.name }}</h3><small>{{ p.mainCode }} · {{ p.brandName || '-' }}</small></div>
+      <button class="bin" (click)="wish.remove(p.id)" aria-label="Remove from wishlist">🗑</button>
+    </div>
+    <div class="row"><b>{{ p.price ? 'AED ' + (p.price | number:'1.2-2') : 'Ask for price' }}</b><span>{{ stock(p) ? 'In stock' : 'Out of stock' }}</span></div>
+    <p><a class="back-btn" [routerLink]="['/shop/product', p.id]" [queryParams]="{ code: p.productCode }">View full details &rarr;</a></p>
+    <button class="btn" [disabled]="!stock(p) || !p.price" (click)="cart.add(p)">{{ inCart(p.id) ? 'Add one more' : 'Add to Cart' }}</button>
+  </div>
+  <button class="btn orange" *ngIf="cart.items.length" routerLink="/shop/payment">Checkout ({{ cart.items.length }})</button>
+</div>

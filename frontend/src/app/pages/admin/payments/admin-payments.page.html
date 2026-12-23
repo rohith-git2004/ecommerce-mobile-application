@@ -1,0 +1,148 @@
+<div class="page-head">
+  <div>
+    <h1>Payment Management</h1>
+    <p>Track Cash on Delivery (COD) collections and verified Online Payment transactions</p>
+  </div>
+</div>
+
+@if (notice) { <div class="aalert ok">{{ notice }}</div> }
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+@if (summary) {
+  <div class="kpi-grid">
+    <div class="admin-card kpi ok"><small>Total Collected</small><b>{{ money(summary.overall?.totalPaid) }}</b></div>
+    <div class="admin-card kpi warn"><small>Pending Payments</small><b>{{ money(summary.overall?.pendingAmount) }}</b></div>
+    <div class="admin-card kpi"><small>COD Collected ({{ summary.cod?.collectedCount || 0 }})</small><b>{{ money(summary.cod?.collectedAmount) }}</b></div>
+    <div class="admin-card kpi warn"><small>COD Uncollected ({{ summary.cod?.pendingCount || 0 }})</small><b>{{ money(summary.cod?.uncollectedAmount) }}</b></div>
+    <div class="admin-card kpi info"><small>Online Paid</small><b>{{ money(summary.online?.paidAmount) }}</b></div>
+    <div class="admin-card kpi bad"><small>Refunded</small><b>{{ money(summary.overall?.totalRefunded) }}</b></div>
+  </div>
+
+  <div class="admin-card gw-note">
+    <b>Online Payment Gateway Status:</b> {{ summary.gatewayProvider }}
+    @if (!summary.gatewayConfigured) {
+      <span> — Online payments require verified gateway webhook confirmation before they can be marked Paid.</span>
+    }
+  </div>
+}
+
+<div class="admin-card toolbar">
+  <input class="ainput search" [(ngModel)]="search" (keyup.enter)="page = 1; load()" placeholder="Search order # or customer...">
+  <select class="aselect" [(ngModel)]="method" (ngModelChange)="page = 1; load()">
+    <option value="">All Methods (COD &amp; Online)</option>
+    <option value="COD">Cash on Delivery (COD)</option>
+    <option value="Online">Online Payment</option>
+  </select>
+  <select class="aselect" [(ngModel)]="status" (ngModelChange)="page = 1; load()">
+    <option value="">All Statuses</option>
+    <option value="Pending">Pending</option>
+    <option value="Paid">Paid</option>
+    <option value="Failed">Failed</option>
+    <option value="Partially Refunded">Partially Refunded</option>
+    <option value="Refunded">Refunded</option>
+  </select>
+  <button class="abtn" (click)="page = 1; load()">Filter</button>
+</div>
+
+<div class="admin-card">
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Order #</th><th>Customer</th><th>Method</th><th>Amount Due</th>
+          <th>Paid</th><th>Refund</th><th>COD / Gateway</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of items; track p.paymentId) {
+          <tr>
+            <td><a [routerLink]="['/admin/orders', p.orderId]" class="lnk"><b>{{ p.orderNumber }}</b></a></td>
+            <td>{{ p.customerName }}</td>
+            <td>{{ p.paymentMethod }}</td>
+            <td>{{ money(p.amountDue) }}</td>
+            <td><b>{{ money(p.amountPaid) }}</b></td>
+            <td>{{ money(p.refundAmount) }}</td>
+            <td>
+              @if (p.paymentMethod === 'COD') {
+                <span>{{ p.codCollectionStatus || 'Pending' }} @if (p.collectionDate) { · {{ dateStr(p.collectionDate) }} }</span>
+              } @else {
+                <span>{{ p.gatewayName || 'Gateway' }} @if (p.gatewayReference) { ({{ p.gatewayReference }}) }</span>
+              }
+            </td>
+            <td><span class="abadge" [class]="tone(p.paymentStatus)">{{ p.paymentStatus }}</span></td>
+            <td class="acts">
+              @if (p.paymentMethod === 'COD' && p.paymentStatus !== 'Paid') {
+                <button class="abtn sm primary" (click)="openCodModal(p)">Record Collection</button>
+              }
+              <button class="abtn sm" (click)="viewTransactions(p)">History</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="empty">{{ loading ? 'Loading payments...' : 'No payments found.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <span>Page {{ page }} of {{ totalPages }} ({{ total }} records)</span>
+    <div class="pager-btns">
+      <button class="abtn sm" [disabled]="page <= 1" (click)="page = page - 1; load()">Prev</button>
+      <button class="abtn sm" [disabled]="page >= totalPages" (click)="page = page + 1; load()">Next</button>
+    </div>
+  </div>
+</div>
+
+@if (codModalPayment) {
+  <div class="modal-backdrop" (click)="codModalPayment = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>Record COD Collection — {{ codModalPayment.orderNumber }}</h2>
+        <button class="abtn sm" (click)="codModalPayment = null">Close</button>
+      </div>
+      @if (modalError) { <div class="aalert bad">{{ modalError }}</div> }
+      <form (ngSubmit)="submitCod()" class="cform">
+        <div><label>Amount Collected *</label><input class="ainput" type="number" step="0.01" name="amt" [(ngModel)]="codForm.amountCollected" required></div>
+        <div><label>Collected By *</label><input class="ainput" name="by" [(ngModel)]="codForm.collectedBy" required></div>
+        <div><label>Collection Date *</label><input class="ainput" type="date" name="dt" [(ngModel)]="codForm.collectionDate" required></div>
+        <div><label>Receipt / Reference No</label><input class="ainput" name="ref" [(ngModel)]="codForm.referenceNo" placeholder="Optional courier receipt #"></div>
+        <div><label>Notes</label><input class="ainput" name="notes" [(ngModel)]="codForm.notes"></div>
+        <div class="acts-end">
+          <button type="button" class="abtn" (click)="codModalPayment = null">Cancel</button>
+          <button type="submit" class="abtn primary" [disabled]="saving">{{ saving ? 'Saving...' : 'Confirm Collection' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (txDetail) {
+  <div class="modal-backdrop" (click)="txDetail = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>Payment Transactions — {{ txDetail.orderNumber }}</h2>
+        <button class="abtn sm" (click)="txDetail = null">Close</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Transaction ID</th><th>Type</th><th>Gateway / Ref</th><th>Verified</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            @for (t of txDetail.transactions; track t.transactionId) {
+              <tr>
+                <td><code>{{ t.transactionCode }}</code></td>
+                <td>{{ t.transactionType }}</td>
+                <td>{{ t.gatewayName || '—' }} · {{ t.gatewayReference || '—' }}</td>
+                <td>{{ t.gatewayVerified ? 'Yes' : 'No' }}</td>
+                <td>{{ money(t.amount) }}</td>
+                <td><span class="abadge" [class]="tone(t.status)">{{ t.status }}</span></td>
+                <td>{{ dateTimeStr(t.transactionDate) }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="empty">No transactions recorded yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}

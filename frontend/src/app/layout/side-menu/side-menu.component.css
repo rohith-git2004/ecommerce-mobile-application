@@ -1,0 +1,18 @@
+.scrim{position:fixed;inset:0;background:rgba(20,70,110,.3);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:70;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+/* No backdrop-filter here on purpose - see the note in side-menu.component.ts. */
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(86%,350px);z-index:80;border-radius:0 26px 26px 0;transform:translateX(-105%);transition:transform .45s cubic-bezier(.22,1.2,.36,1);will-change:transform;display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(247,251,255,.97),rgba(235,244,252,.94));border-right:1px solid rgba(255,255,255,.9);box-shadow:0 20px 50px rgba(20,60,100,.22)}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 18px 8px}
+.dh img{height:36px;mix-blend-mode:multiply}.dh button{border:0;background:none;font-size:30px;line-height:1;color:var(--mute)}
+/* transform:translateZ(0) gives this scrolling list its own paint layer, so a row opening/closing
+   repaints only itself instead of the whole drawer having to be redrawn underneath it. */
+.nav{overflow:auto;flex:1;padding:6px 10px 24px;transform:translateZ(0)}
+.nav button{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;text-align:left;padding:12px;font-size:16px;border-radius:12px;transition:background .2s}
+.nav button:hover{background:rgba(255,255,255,.7)}
+.grp>button{font-weight:600}
+.kids{margin-left:14px;animation:pop .35s both;contain:layout paint}
+.grp.open>button .chev{transform:rotate(90deg)}
+.leaf.cur{background:rgba(39,176,232,.2)!important;color:#1d5fae;font-weight:600}
+.exit{color:#d93025}
+@media(min-width:760px){.drawer{width:380px}}

@@ -1,0 +1,74 @@
+<div class="page">
+  <div class="back-bar"><a class="back-btn" routerLink="/shop">&larr; Back to Shop</a></div>
+  <h2>Checkout &amp; Payment</h2>
+  <p class="err" *ngIf="error">{{ error }}</p>
+  <p *ngIf="!bill && !error">Loading…</p>
+
+  <ng-container *ngIf="bill">
+    <!-- Delivery Address Confirmation before placing order -->
+    <div class="card" *ngIf="!bill.id">
+      <div class="addr-head">
+        <h3>Delivery Address</h3>
+        <button type="button" class="mini-btn pri" (click)="openAddAddress()">+ Add New Address</button>
+      </div>
+
+      <div class="addr-list" *ngIf="addresses.length">
+        <label class="addr-opt" *ngFor="let a of addresses" [class.picked]="selectedAddressId === a.addressId">
+          <input type="radio" name="deliveryAddr" [value]="a.addressId" [(ngModel)]="selectedAddressId">
+          <div class="addr-body">
+            <b>{{ a.recipientName }} <span class="tag" *ngIf="a.isDefault">Default</span></b>
+            <small>{{ a.line1 }}<ng-container *ngIf="a.line2">, {{ a.line2 }}</ng-container>, {{ a.city }}, {{ a.country }}</small>
+            <small *ngIf="a.phone">Tel: {{ a.phone }}</small>
+          </div>
+        </label>
+      </div>
+
+      <div class="addr-form" *ngIf="addingAddr">
+        <div class="fgrid">
+          <div><label>Recipient Name *</label><input [(ngModel)]="newAddr.recipientName" name="nName"></div>
+          <div><label>Phone</label><input [(ngModel)]="newAddr.phone" name="nPhone"></div>
+          <div class="full"><label>Address Line 1 *</label><input [(ngModel)]="newAddr.line1" name="nLine1" placeholder="Building, Street, Area"></div>
+          <div class="full"><label>Landmark / Line 2</label><input [(ngModel)]="newAddr.line2" name="nLine2"></div>
+          <div><label>City *</label><input [(ngModel)]="newAddr.city" name="nCity" placeholder="Dubai"></div>
+          <div><label>Country</label><input [(ngModel)]="newAddr.country" name="nCountry" placeholder="UAE"></div>
+        </div>
+        <div class="form-btns">
+          <button type="button" class="mini-btn" *ngIf="addresses.length" (click)="addingAddr = false">Cancel</button>
+          <button type="button" class="mini-btn pri" [disabled]="savingAddr" (click)="saveNewAddress()">
+            {{ savingAddr ? 'Saving...' : 'Save & Use Address' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirmed Delivery Address once order is placed -->
+    <div class="card" *ngIf="bill.id && bill.deliveryAddress">
+      <h3>Delivering To</h3>
+      <p class="conf-addr">
+        <b>{{ bill.deliveryAddress.recipientName }}</b><br>
+        {{ bill.deliveryAddress.line1 }}<ng-container *ngIf="bill.deliveryAddress.line2">, {{ bill.deliveryAddress.line2 }}</ng-container>,
+        {{ bill.deliveryAddress.city }}, {{ bill.deliveryAddress.country }}
+        <ng-container *ngIf="bill.deliveryAddress.phone"><br>Tel: {{ bill.deliveryAddress.phone }}</ng-container>
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Bill details</h3>
+      <div class="row line" *ngFor="let l of bill.lines || bill.items">
+        <span>{{ l.name }}<br><small>{{ l.qty }} × AED {{ l.price | number:'1.2-2' }}</small></span><b>AED {{ l.amount | number:'1.2-2' }}</b>
+      </div>
+      <div class="row"><span>Subtotal</span><span>AED {{ bill.subtotal | number:'1.2-2' }}</span></div>
+      <div class="row"><span>VAT</span><span>AED {{ bill.vat | number:'1.2-2' }}</span></div>
+      <div class="row total"><span>To pay</span><span>AED {{ bill.total | number:'1.2-2' }}</span></div>
+    </div>
+
+    <button class="btn orange" *ngIf="!bill.id" [disabled]="busy" (click)="place()">Confirm Address &amp; Place Order</button>
+
+    <div class="card" *ngIf="bill.status === 'PENDING'">
+      <div class="timer">{{ clock }}</div>
+      <p><b>Test mode:</b> no money is taken.</p>
+      <button class="btn orange" [disabled]="busy || !seconds" (click)="pay()">Complete test payment</button>
+    </div>
+    <p class="err" *ngIf="bill.status === 'PENDING' && !seconds">Payment time ended. Please order again.</p>
+  </ng-container>
+</div>

@@ -1,0 +1,61 @@
+<div class="page">
+  <div class="back-bar"><a class="back-btn" routerLink="/shop">&larr; Back to Shop</a></div>
+
+  <h2>Edit Profile</h2>
+
+  @if (error) { <div class="err-box">{{ error }}</div> }
+
+  <form class="card" (ngSubmit)="saveProfile()">
+    <h3>Personal Information</h3>
+    <div class="fgrid">
+      <div><label>Full Name *</label><input name="fullName" [(ngModel)]="fullName" required></div>
+      <div><label>Email Address *</label><input name="email" type="email" [(ngModel)]="email" required></div>
+      <div class="full"><label>Phone Number</label><input name="phone" type="tel" [(ngModel)]="phone" placeholder="+971-50-0000000"></div>
+      <div><label>New Password (optional)</label><input name="newPassword" type="password" [(ngModel)]="newPassword" placeholder="Min 6 characters"></div>
+      <div><label>Confirm New Password</label><input name="confirmPassword" type="password" [(ngModel)]="confirmPassword" placeholder="Re-enter password"></div>
+    </div>
+    <button class="btn" type="submit" [disabled]="saving">{{ saving ? 'Saving...' : 'Save Profile' }}</button>
+  </form>
+
+  <div class="card">
+    <div class="head-row">
+      <h3>Saved Delivery Addresses</h3>
+      <button type="button" class="mini-btn pri" (click)="openAddAddress()">+ Add Address</button>
+    </div>
+
+    @if (addrOpen) {
+      <div class="addr-form">
+        <div class="fgrid">
+          <div><label>Recipient Name *</label><input [(ngModel)]="addrForm.recipientName" name="rName"></div>
+          <div><label>Phone</label><input [(ngModel)]="addrForm.phone" name="rPhone"></div>
+          <div class="full"><label>Address Line 1 *</label><input [(ngModel)]="addrForm.line1" name="rLine1" placeholder="Building, Street, Area"></div>
+          <div class="full"><label>Landmark / Line 2</label><input [(ngModel)]="addrForm.line2" name="rLine2"></div>
+          <div><label>City *</label><input [(ngModel)]="addrForm.city" name="rCity" placeholder="Dubai"></div>
+          <div><label>Country</label><input [(ngModel)]="addrForm.country" name="rCountry" placeholder="UAE"></div>
+        </div>
+        <div class="form-btns">
+          <button type="button" class="mini-btn" (click)="addrOpen = false">Cancel</button>
+          <button type="button" class="mini-btn pri" [disabled]="addrBusy" (click)="saveAddress()">{{ addrBusy ? 'Saving...' : 'Save Address' }}</button>
+        </div>
+      </div>
+    }
+
+    @for (a of addresses; track a.addressId) {
+      <div class="addr-item">
+        <div class="addr-info">
+          <b>{{ a.recipientName }} @if (a.isDefault) { <span class="tag">Default</span> }</b>
+          <small>{{ a.line1 }}@if (a.line2) {, {{ a.line2 }}}, {{ a.city }}, {{ a.country }}</small>
+          @if (a.phone) { <small>Tel: {{ a.phone }}</small> }
+        </div>
+        <div class="addr-acts">
+          @if (!a.isDefault) {
+            <button type="button" class="mini-btn" (click)="makeDefault(a.addressId)">Set Default</button>
+          }
+          <button type="button" class="mini-btn bad" (click)="deleteAddr(a.addressId)">Delete</button>
+        </div>
+      </div>
+    } @empty {
+      <p class="empty-txt">No delivery addresses saved yet. Add one for faster checkout.</p>
+    }
+  </div>
+</div>

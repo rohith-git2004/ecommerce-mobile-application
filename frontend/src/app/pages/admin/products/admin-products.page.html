@@ -1,0 +1,165 @@
+<div class="page-head">
+  <div>
+    <h1>Product Management</h1>
+    <p>Manage catalog items, stock levels, pricing, and server-stored product images</p>
+  </div>
+  <button class="abtn primary" (click)="openAdd()">+ Add Product</button>
+</div>
+
+@if (notice) { <div class="aalert ok">{{ notice }}</div> }
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+<div class="admin-card toolbar">
+  <input class="ainput search" [(ngModel)]="search" (keyup.enter)="page = 1; load()" placeholder="Search product name, SKU, or category...">
+  <select class="aselect" [(ngModel)]="categoryId" (ngModelChange)="page = 1; load()">
+    <option value="">All Categories</option>
+    @for (c of categories; track c.categoryId) { <option [value]="c.categoryId">{{ c.name }}</option> }
+  </select>
+  <select class="aselect" [(ngModel)]="statusFilter" (ngModelChange)="page = 1; load()">
+    <option value="">All Statuses</option>
+    <option value="Active">Active</option>
+    <option value="Inactive">Inactive</option>
+    <option value="Draft">Draft</option>
+    <option value="OutOfStock">OutOfStock</option>
+  </select>
+  <select class="aselect" [(ngModel)]="sortBy" (ngModelChange)="load()">
+    <option value="createdAt">Newest First</option>
+    <option value="name">Name</option>
+    <option value="sellingPrice">Selling Price</option>
+    <option value="stockQuantity">Stock Quantity</option>
+  </select>
+  <button class="abtn" (click)="page = 1; load()">Filter</button>
+</div>
+
+<div class="admin-card">
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Image</th><th>Product Name</th><th>SKU</th><th>Category</th><th>Brand / Mfg</th>
+          <th>Selling Price</th><th>Original Price</th><th>Tax %</th><th>Stock</th><th>Status</th><th>Created</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of items; track p.productId) {
+          <tr>
+            <td>
+              @if (p.primaryImage) { <img class="thumb" [src]="mediaUrl(p.primaryImage)" [alt]="p.name"> }
+              @else { <div class="thumb-ph">No Img</div> }
+            </td>
+            <td><b>{{ p.name }}</b></td>
+            <td><code>{{ p.sku }}</code></td>
+            <td>{{ p.categoryName }}</td>
+            <td>
+              <div>{{ p.brandName || '-' }}</div>
+              <small style="color:#64748b">{{ p.manufacturerName || '-' }}</small>
+            </td>
+            <td>{{ money(p.sellingPrice) }}</td>
+            <td class="strike">{{ money(p.originalPrice) }}</td>
+            <td>{{ p.taxPercentage ?? 0 }}%</td>
+            <td>{{ p.stockQuantity }}</td>
+            <td><span class="abadge" [class]="p.status === 'Active' ? 'abadge ok' : 'abadge mute'">{{ p.status }}</span></td>
+            <td>{{ dateStr(p.createdAt) }}</td>
+            <td class="acts">
+              <button class="abtn sm" (click)="openEdit(p)">Edit</button>
+              <button class="abtn sm danger" (click)="confirmDelete(p)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="12" class="empty">{{ loading ? 'Loading products...' : 'No products found.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <span>Showing page {{ page }} of {{ totalPages }} ({{ total }} total products)</span>
+    <div class="pager-btns">
+      <button class="abtn sm" [disabled]="page <= 1" (click)="page = page - 1; load()">Prev</button>
+      <button class="abtn sm" [disabled]="page >= totalPages" (click)="page = page + 1; load()">Next</button>
+    </div>
+  </div>
+</div>
+
+@if (modalOpen) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>{{ editingId ? 'Edit Product' : 'Add Product' }}</h2>
+        <button class="abtn sm" (click)="closeModal()">Close</button>
+      </div>
+      @if (modalError) { <div class="aalert bad">{{ modalError }}</div> }
+      <form (ngSubmit)="saveProduct()" class="form-grid">
+        <div class="full"><label>Product Name *</label><input class="ainput" name="name" [(ngModel)]="form.name" required></div>
+        <div><label>SKU / Product Code *</label><input class="ainput" name="sku" [(ngModel)]="form.sku" required></div>
+        <div>
+          <label>Category *</label>
+          <select class="aselect" name="categoryId" [(ngModel)]="form.categoryId" required>
+            @for (c of categories; track c.categoryId) { <option [value]="c.categoryId">{{ c.name }}</option> }
+          </select>
+        </div>
+        <div>
+          <label>Brand <a routerLink="/admin/masters" (click)="closeModal()" style="font-weight:500;font-size:11px;margin-left:6px">+ Manage</a></label>
+          <select class="aselect" name="brandId" [(ngModel)]="form.brandId">
+            <option value="">-- Select Brand --</option>
+            @for (b of brands; track b.brandId) { <option [value]="b.brandId">{{ b.name }} ({{ b.code }})</option> }
+          </select>
+        </div>
+        <div>
+          <label>Manufacturer <a routerLink="/admin/masters" (click)="closeModal()" style="font-weight:500;font-size:11px;margin-left:6px">+ Manage</a></label>
+          <select class="aselect" name="manufacturerId" [(ngModel)]="form.manufacturerId">
+            <option value="">-- Select Manufacturer --</option>
+            @for (m of manufacturers; track m.manufacturerId) { <option [value]="m.manufacturerId">{{ m.name }} ({{ m.code }})</option> }
+          </select>
+        </div>
+        <div><label>Selling Price *</label><input class="ainput" type="number" step="0.01" min="0" name="sellingPrice" [(ngModel)]="form.sellingPrice" required></div>
+        <div><label>Original Price *</label><input class="ainput" type="number" step="0.01" min="0" name="originalPrice" [(ngModel)]="form.originalPrice" required></div>
+        <div>
+          <label>Tax Period <a routerLink="/admin/tax-periods" (click)="closeModal()" style="font-weight:500;font-size:11px;margin-left:6px">+ Manage</a></label>
+          <select class="aselect" name="taxPeriodId" [(ngModel)]="form.taxPeriodId" (ngModelChange)="onTaxPeriodChange()">
+            <option value="">-- Custom / None --</option>
+            @for (t of taxPeriods; track t.taxPeriodId) { <option [value]="t.taxPeriodId">{{ t.periodName }} ({{ t.taxPercentage }}%)</option> }
+          </select>
+        </div>
+        <div><label>Tax Percentage (%) *</label><input class="ainput" type="number" step="0.01" min="0" max="100" name="taxPercentage" [(ngModel)]="form.taxPercentage" required></div>
+        <div><label>Available Stock *</label><input class="ainput" type="number" min="0" name="stockQuantity" [(ngModel)]="form.stockQuantity" required></div>
+        <div>
+          <label>Status</label>
+          <select class="aselect" name="status" [(ngModel)]="form.status">
+            <option value="Active">Active</option><option value="Inactive">Inactive</option>
+            <option value="Draft">Draft</option><option value="OutOfStock">OutOfStock</option>
+          </select>
+        </div>
+        <div class="full"><label>Description</label><textarea class="atextarea" rows="3" name="description" [(ngModel)]="form.description"></textarea></div>
+        <div class="full">
+          <label>Product Images (JPG/PNG/WEBP/GIF, max 5MB each)</label>
+          <input type="file" multiple accept="image/*" (change)="onFilesSelected($event)">
+          @if (selectedFiles.length) {
+            <small class="hint">{{ selectedFiles.length }} file(s) selected for upload</small>
+            @if (editingId && existingImages.length) {
+              <label class="chk"><input type="checkbox" name="replaceImages" [(ngModel)]="replaceImages"> Replace all existing images with new upload</label>
+            }
+          }
+        </div>
+        @if (existingImages.length) {
+          <div class="full img-grid">
+            @for (img of existingImages; track img.imageId) {
+              <div class="img-tile">
+                <img [src]="mediaUrl(img.imagePath)" [alt]="img.originalFileName || 'Product image'">
+                <div class="img-actions">
+                  @if (img.isPrimary) { <span class="abadge ok">Primary</span> }
+                  @else { <button type="button" class="abtn sm" (click)="setPrimary(img.imageId)">Make Primary</button> }
+                  <button type="button" class="abtn sm danger" (click)="deleteImage(img.imageId)">Remove</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+        <div class="full form-actions">
+          <button type="button" class="abtn" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="abtn primary" [disabled]="saving">{{ saving ? 'Saving...' : 'Save Product' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

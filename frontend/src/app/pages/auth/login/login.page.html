@@ -1,0 +1,28 @@
+<section class="wrap">
+  <form class="glass lc pop-in" (ngSubmit)="submit()">
+    <img src="assets/logo.jpg" alt="EuroCloud ERP">
+    <h1>Get Started</h1>
+
+    <div class="fld">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5z"/></svg>
+      <input name="email" type="email" placeholder="Email Id" autocomplete="username" [(ngModel)]="email">
+    </div>
+    <div class="fld">
+      <svg viewBox="0 0 24 24"><path d="M8 4a5 5 0 0 0-1 9.9L14 21h3v-3h3v-3h-3l-2.6-2.6A5 5 0 0 0 8 4zm-1.5 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+      <input name="password" [type]="show ? 'text' : 'password'" placeholder="Password" autocomplete="current-password" [(ngModel)]="password">
+      <button type="button" class="eye" (click)="show = !show" aria-label="Show password">
+        <svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9 1 12c1.7 3 5.5 7 11 7s9.3-4 11-7c-1.7-3-5.5-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+      </button>
+    </div>
+
+    @if (error) { <div class="err">{{ error }}</div> }
+    <label class="keep"><input type="checkbox" name="keep" [(ngModel)]="keep"> Keep Me Logged In</label>
+
+    <button class="btn pri go" type="submit" [disabled]="busy">{{ busy ? 'Please wait…' : 'Login' }}</button>
+    <button class="link" type="button" (click)="forgot()">Forgot Password</button>
+    <div style="margin-top:14px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap">
+      <a routerLink="/register" class="link" style="margin-top:0;font-size:14px">Sign Up</a>
+      <a routerLink="/admin/login" class="link" style="margin-top:0;font-size:14px">Admin Login</a>
+    </div>
+  </form>
+</section>

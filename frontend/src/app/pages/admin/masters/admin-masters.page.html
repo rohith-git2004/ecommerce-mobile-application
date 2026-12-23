@@ -1,0 +1,112 @@
+<div class="page-head">
+  <div>
+    <h1>Masters &amp; Setup</h1>
+    <p>Create and manage Brands, Manufacturers, Categories, and Currencies used across the store</p>
+  </div>
+  <button class="abtn primary" (click)="openAdd()">+ Add {{ tabTitle }}</button>
+</div>
+
+<div class="tabs-bar">
+  <button type="button" [class.active]="tab === 'brands'" (click)="setTab('brands')">Brands ({{ brands.length }})</button>
+  <button type="button" [class.active]="tab === 'manufacturers'" (click)="setTab('manufacturers')">Manufacturers ({{ manufacturers.length }})</button>
+  <button type="button" [class.active]="tab === 'categories'" (click)="setTab('categories')">Categories ({{ categories.length }})</button>
+  <button type="button" [class.active]="tab === 'currencies'" (click)="setTab('currencies')">Currencies ({{ currencies.length }})</button>
+</div>
+
+@if (notice) { <div class="aalert ok">{{ notice }}</div> }
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+<div class="admin-card toolbar">
+  <input class="ainput search" [(ngModel)]="search" [placeholder]="'Search ' + tab + '...'">
+  <button class="abtn" (click)="loadAll()">Refresh</button>
+</div>
+
+<div class="admin-card">
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          @if (tab === 'currencies') {
+            <th>Code</th><th>Name</th><th>Symbol</th><th>Rate</th><th>Default</th><th>Status</th><th>Actions</th>
+          } @else if (tab === 'manufacturers') {
+            <th>Code</th><th>Name</th><th>Country</th><th>Description</th><th>Status</th><th>Actions</th>
+          } @else if (tab === 'categories') {
+            <th>Name</th><th>Slug</th><th>Description</th><th>Status</th><th>Actions</th>
+          } @else {
+            <th>Code</th><th>Name</th><th>Description</th><th>Status</th><th>Actions</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of activeRows; track $index) {
+          <tr>
+            @if (tab === 'currencies') {
+              <td><code>{{ row.code }}</code></td>
+              <td><b>{{ row.name }}</b></td>
+              <td>{{ row.symbol }}</td>
+              <td>{{ row.exchangeRate }}</td>
+              <td><span class="abadge" [class]="row.isDefault ? 'abadge info' : 'abadge mute'">{{ row.isDefault ? 'Default' : 'Secondary' }}</span></td>
+            } @else if (tab === 'manufacturers') {
+              <td><code>{{ row.code }}</code></td>
+              <td><b>{{ row.name }}</b></td>
+              <td>{{ row.country || '-' }}</td>
+              <td>{{ row.description || '-' }}</td>
+            } @else if (tab === 'categories') {
+              <td><b>{{ row.name }}</b></td>
+              <td><code>{{ row.slug }}</code></td>
+              <td>{{ row.description || '-' }}</td>
+            } @else {
+              <td><code>{{ row.code }}</code></td>
+              <td><b>{{ row.name }}</b></td>
+              <td>{{ row.description || '-' }}</td>
+            }
+            <td><span class="abadge" [class]="row.isActive ? 'abadge ok' : 'abadge mute'">{{ row.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td class="acts">
+              <button class="abtn sm" (click)="openEdit(row)">Edit</button>
+              <button class="abtn sm danger" (click)="remove(row)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty">{{ loading ? 'Loading...' : 'No records found.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (modalOpen) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>{{ editingId ? 'Edit ' + tabTitle : 'Add ' + tabTitle }}</h2>
+        <button class="abtn sm" (click)="closeModal()">Close</button>
+      </div>
+      @if (modalError) { <div class="aalert bad">{{ modalError }}</div> }
+      <form (ngSubmit)="save()" class="form-grid">
+        @if (tab === 'currencies') {
+          <div><label>Currency Code *</label><input class="ainput" name="code" [(ngModel)]="form.code" placeholder="AED" required></div>
+          <div><label>Symbol *</label><input class="ainput" name="symbol" [(ngModel)]="form.symbol" placeholder="AED / $" required></div>
+          <div class="full"><label>Currency Name *</label><input class="ainput" name="name" [(ngModel)]="form.name" placeholder="UAE Dirham" required></div>
+          <div><label>Exchange Rate *</label><input class="ainput" type="number" step="0.000001" min="0.000001" name="exchangeRate" [(ngModel)]="form.exchangeRate" required></div>
+          <div class="chk-wrap"><label class="chk"><input type="checkbox" name="isDefault" [(ngModel)]="form.isDefault"> Default Currency</label></div>
+        } @else {
+          <div [class.full]="tab === 'categories'"><label>Name *</label><input class="ainput" name="name" [(ngModel)]="form.name" required></div>
+          @if (tab !== 'categories') {
+            <div><label>Code *</label><input class="ainput" name="code" [(ngModel)]="form.code" placeholder="e.g. BR-BOSCH" required></div>
+          } @else {
+            <div class="full"><label>Slug</label><input class="ainput" name="slug" [(ngModel)]="form.slug" placeholder="auto-generated if blank"></div>
+          }
+          @if (tab === 'manufacturers') {
+            <div class="full"><label>Country</label><input class="ainput" name="country" [(ngModel)]="form.country" placeholder="e.g. Germany"></div>
+          }
+          <div class="full"><label>Description</label><textarea class="atextarea" rows="2" name="description" [(ngModel)]="form.description"></textarea></div>
+        }
+        <div class="full chk-wrap"><label class="chk"><input type="checkbox" name="isActive" [(ngModel)]="form.isActive"> Active</label></div>
+        <div class="full modal-actions">
+          <button type="button" class="abtn" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="abtn primary" [disabled]="saving">{{ saving ? 'Saving...' : 'Save ' + tabTitle }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,48 @@
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(155deg, #f8fbff, #e8f1fb 55%, #dcebfa);
+}
+
+.bg i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.3;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+
+.bg i:nth-child(1) {
+  width: 380px;
+  height: 380px;
+  background: #7db6f2;
+  left: -90px;
+  top: -60px;
+}
+
+.bg i:nth-child(2) {
+  width: 320px;
+  height: 320px;
+  background: #9cc8f4;
+  right: -80px;
+  top: 38%;
+  animation-delay: -6s;
+  opacity: 0.25;
+}
+
+.bg i:nth-child(3) {
+  width: 340px;
+  height: 340px;
+  background: #7fb2ec;
+  left: 25%;
+  bottom: -120px;
+  animation-delay: -11s;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(70px, 50px) scale(1.18);
+  }
+}

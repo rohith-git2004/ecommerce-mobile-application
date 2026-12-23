@@ -1,0 +1,169 @@
+<div class="page-head">
+  <div>
+    <h1>Reports &amp; Analytics</h1>
+    <p>Admin Portal analytics alongside read-only Legacy ERP_SALES reports (kept strictly separate)</p>
+  </div>
+  <div class="head-btns">
+    <button class="abtn" (click)="exportCsv()">Export CSV / Excel</button>
+    <button class="abtn" (click)="printReport()">Print / PDF</button>
+  </div>
+</div>
+
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+<div class="admin-card toolbar">
+  <div class="tabs">
+    <button class="tab" [class.on]="tab === 'sales'" (click)="tab = 'sales'; load()">Sales</button>
+    <button class="tab" [class.on]="tab === 'orders'" (click)="tab = 'orders'; load()">Orders &amp; Customers</button>
+    <button class="tab" [class.on]="tab === 'payments'" (click)="tab = 'payments'; load()">Payments</button>
+    <button class="tab" [class.on]="tab === 'products'" (click)="tab = 'products'; load()">Products</button>
+  </div>
+
+  <div class="filters">
+    @if (tab === 'sales') {
+      <select class="aselect" [(ngModel)]="period" (ngModelChange)="load()">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+        <option value="yearly">Yearly</option>
+      </select>
+    }
+    <select class="aselect" [(ngModel)]="range" (ngModelChange)="range !== 'custom' && load()">
+      <option value="all">All Time</option>
+      <option value="today">Today</option>
+      <option value="week">This Week</option>
+      <option value="month">This Month</option>
+      <option value="year">This Year</option>
+      <option value="custom">Custom Range</option>
+    </select>
+    @if (range === 'custom') {
+      <input type="date" class="ainput" [(ngModel)]="fromDate">
+      <input type="date" class="ainput" [(ngModel)]="toDate">
+      <button class="abtn primary sm" (click)="load()">Apply</button>
+    }
+  </div>
+</div>
+
+@if (tab === 'sales' && salesData) {
+  <div class="two-col">
+    <div class="admin-card">
+      <h3>New Admin Portal Sales ({{ salesData.period }})</h3>
+      <div class="kpi-row">
+        <div><small>Orders</small><b>{{ salesData.adminPortal?.summary?.ordersCount || 0 }}</b></div>
+        <div><small>Total Sales</small><b>{{ money(salesData.adminPortal?.summary?.totalSales) }}</b></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Period</th><th>Orders</th><th>Sales</th></tr></thead>
+          <tbody>
+            @for (r of salesData.adminPortal?.series; track r.periodLabel) {
+              <tr><td>{{ r.periodLabel }}</td><td>{{ r.ordersCount }}</td><td><b>{{ money(r.totalSales) }}</b></td></tr>
+            } @empty { <tr><td colspan="3" class="empty">No Admin Portal sales in this range.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h3>Legacy ERP_SALES.dbo.SalesData (Historical Read-Only)</h3>
+      <div class="kpi-row">
+        <div><small>Vouchers</small><b>{{ salesData.legacyErp?.summary?.voucherCount || 0 }}</b></div>
+        <div><small>Legacy Sales</small><b>{{ money(salesData.legacyErp?.summary?.totalSales) }}</b></div>
+        <div><small>Legacy Profit</small><b>{{ money(salesData.legacyErp?.summary?.totalProfit) }}</b></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Period</th><th>Vouchers</th><th>Qty</th><th>Sales</th><th>Profit</th></tr></thead>
+          <tbody>
+            @for (r of salesData.legacyErp?.series; track r.periodLabel) {
+              <tr>
+                <td>{{ r.periodLabel }}</td><td>{{ r.voucherCount }}</td><td>{{ r.totalQty }}</td>
+                <td><b>{{ money(r.totalSales) }}</b></td><td>{{ money(r.totalProfit) }}</td>
+              </tr>
+            } @empty { <tr><td colspan="5" class="empty">No legacy ERP sales in this range.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}
+
+@if (tab === 'orders' && ordersData) {
+  <div class="kpi-grid">
+    <div class="admin-card kpi"><small>Total Orders</small><b>{{ ordersData.summary?.totalOrders || 0 }}</b></div>
+    <div class="admin-card kpi ok"><small>Completed</small><b>{{ ordersData.summary?.completedOrders || 0 }}</b></div>
+    <div class="admin-card kpi warn"><small>Pending</small><b>{{ ordersData.summary?.pendingOrders || 0 }}</b></div>
+    <div class="admin-card kpi bad"><small>Cancelled</small><b>{{ ordersData.summary?.cancelledOrders || 0 }}</b></div>
+    <div class="admin-card kpi ok"><small>Net Order Value</small><b>{{ money(ordersData.summary?.netOrderValue) }}</b></div>
+  </div>
+
+  <div class="admin-card">
+    <h3>Customer Purchase Summaries</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Customer</th><th>Email</th><th>Total Orders</th><th>Total Purchases</th><th>Last Order</th></tr></thead>
+        <tbody>
+          @for (c of ordersData.customerSummaries; track c.customerId) {
+            <tr><td><b>{{ c.customerName }}</b></td><td>{{ c.email }}</td><td>{{ c.totalOrders }}</td><td><b>{{ money(c.totalPurchases) }}</b></td><td>{{ dateStr(c.lastOrderDate) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (tab === 'payments' && paymentsData) {
+  <div class="kpi-grid">
+    <div class="admin-card kpi ok"><small>COD Collected</small><b>{{ money(paymentsData.cod?.codCollected) }}</b></div>
+    <div class="admin-card kpi warn"><small>COD Pending</small><b>{{ money(paymentsData.cod?.codPending) }}</b></div>
+    <div class="admin-card kpi info"><small>Online Collected</small><b>{{ money(paymentsData.online?.onlineCollected) }}</b></div>
+    <div class="admin-card kpi warn"><small>Online Pending</small><b>{{ money(paymentsData.online?.onlinePending) }}</b></div>
+    <div class="admin-card kpi bad"><small>Online Refunded</small><b>{{ money(paymentsData.online?.onlineRefunded) }}</b></div>
+  </div>
+
+  <div class="admin-card">
+    <h3>Outstanding Payments</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Order #</th><th>Date</th><th>Customer</th><th>Method</th><th>Status</th><th>Outstanding</th></tr></thead>
+        <tbody>
+          @for (o of paymentsData.outstandingList; track o.orderNumber) {
+            <tr><td><b>{{ o.orderNumber }}</b></td><td>{{ dateStr(o.orderDate) }}</td><td>{{ o.customerName }}</td><td>{{ o.paymentMethod }}</td><td>{{ o.paymentStatus }}</td><td><b>{{ money(o.outstandingAmount) }}</b></td></tr>
+          } @empty { <tr><td colspan="6" class="empty">No outstanding payments!</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (tab === 'products' && productsData) {
+  <div class="two-col">
+    <div class="admin-card">
+      <h3>Admin Portal Product Performance</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>SKU</th><th>Stock</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+          <tbody>
+            @for (p of productsData.portalProducts; track p.productId) {
+              <tr><td><b>{{ p.name }}</b></td><td><code>{{ p.sku }}</code></td><td>{{ p.stockQuantity }}</td><td>{{ p.unitsSold }}</td><td><b>{{ money(p.revenue) }}</b></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h3>Legacy ERP_SALES Top Products (Read-Only)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Vouchers</th><th>Qty</th><th>Sales</th><th>Profit</th></tr></thead>
+          <tbody>
+            @for (p of productsData.legacyProducts; track p.name) {
+              <tr><td><b>{{ p.name }}</b></td><td>{{ p.voucherCount }}</td><td>{{ p.unitsSold }}</td><td><b>{{ money(p.revenue) }}</b></td><td>{{ money(p.profit) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}

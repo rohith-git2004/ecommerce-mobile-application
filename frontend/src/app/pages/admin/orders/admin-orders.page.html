@@ -1,0 +1,131 @@
+<div class="page-head">
+  <div>
+    <h1>Order Management</h1>
+    <p>Track customer orders, fulfillment progress, and payment statuses</p>
+  </div>
+  <button class="abtn primary" (click)="openCreate()">+ Create Order</button>
+</div>
+
+@if (notice) { <div class="aalert ok">{{ notice }}</div> }
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+<div class="admin-card toolbar">
+  <input class="ainput search" [(ngModel)]="search" (keyup.enter)="page = 1; load()" placeholder="Search order # or customer name/email...">
+  <select class="aselect" [(ngModel)]="orderStatus" (ngModelChange)="page = 1; load()">
+    <option value="">All Order Statuses</option>
+    <option value="Pending">Pending</option>
+    <option value="Confirmed">Confirmed</option>
+    <option value="Processing">Processing</option>
+    <option value="Shipped">Shipped</option>
+    <option value="Completed">Completed</option>
+    <option value="Cancelled">Cancelled</option>
+  </select>
+  <select class="aselect" [(ngModel)]="paymentMethod" (ngModelChange)="page = 1; load()">
+    <option value="">All Methods</option>
+    <option value="COD">COD</option>
+    <option value="Online">Online</option>
+  </select>
+  <select class="aselect" [(ngModel)]="paymentStatus" (ngModelChange)="page = 1; load()">
+    <option value="">All Payment Statuses</option>
+    <option value="Pending">Pending</option>
+    <option value="Paid">Paid</option>
+    <option value="Failed">Failed</option>
+    <option value="Partially Refunded">Partially Refunded</option>
+    <option value="Refunded">Refunded</option>
+  </select>
+  <button class="abtn" (click)="page = 1; load()">Filter</button>
+</div>
+
+<div class="admin-card">
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Order #</th><th>Order Date</th><th>Customer Name</th><th>Items</th>
+          <th>Total Amount</th><th>Payment Method</th><th>Payment Status</th><th>Order Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of items; track o.orderId) {
+          <tr>
+            <td><a [routerLink]="['/admin/orders', o.orderId]" class="lnk"><b>{{ o.orderNumber }}</b></a></td>
+            <td>{{ dateStr(o.orderDate) }}</td>
+            <td>{{ o.customerName }}</td>
+            <td>{{ o.itemCount }}</td>
+            <td><b>{{ money(o.grandTotal) }}</b></td>
+            <td>{{ o.paymentMethod }}</td>
+            <td><span class="abadge" [class]="tone(o.paymentStatus)">{{ o.paymentStatus }}</span></td>
+            <td><span class="abadge" [class]="tone(o.orderStatus)">{{ o.orderStatus }}</span></td>
+            <td><a [routerLink]="['/admin/orders', o.orderId]" class="abtn sm">View / Manage</a></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="empty">{{ loading ? 'Loading orders...' : 'No orders found.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <span>Page {{ page }} of {{ totalPages }} ({{ total }} orders)</span>
+    <div class="pager-btns">
+      <button class="abtn sm" [disabled]="page <= 1" (click)="page = page - 1; load()">Prev</button>
+      <button class="abtn sm" [disabled]="page >= totalPages" (click)="page = page + 1; load()">Next</button>
+    </div>
+  </div>
+</div>
+
+@if (createOpen) {
+  <div class="modal-backdrop" (click)="createOpen = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>Create New Order</h2>
+        <button class="abtn sm" (click)="createOpen = false">Close</button>
+      </div>
+      @if (modalError) { <div class="aalert bad">{{ modalError }}</div> }
+      <form (ngSubmit)="submitCreate()" class="cform">
+        <div class="row2">
+          <div>
+            <label>Customer *</label>
+            <select class="aselect" name="customerId" [(ngModel)]="newOrder.customerId" required>
+              @for (c of customers; track c.customerId) { <option [value]="c.customerId">{{ c.fullName }} ({{ c.email }})</option> }
+            </select>
+          </div>
+          <div>
+            <label>Payment Method *</label>
+            <select class="aselect" name="paymentMethod" [(ngModel)]="newOrder.paymentMethod">
+              <option value="COD">Cash on Delivery (COD)</option>
+              <option value="Online">Online Payment</option>
+            </select>
+          </div>
+        </div>
+        <div class="items-box">
+          <div class="items-head">
+            <label>Order Items *</label>
+            <button type="button" class="abtn sm" (click)="addLine()">+ Add Item</button>
+          </div>
+          @for (line of newOrder.items; track $index) {
+            <div class="line-row">
+              <select class="aselect" [name]="'prod'+$index" [(ngModel)]="line.productId">
+                @for (p of products; track p.productId) {
+                  <option [value]="p.productId">{{ p.name }} ({{ money(p.sellingPrice) }}, stock: {{ p.stockQuantity }})</option>
+                }
+              </select>
+              <input class="ainput qty" type="number" min="1" [name]="'qty'+$index" [(ngModel)]="line.quantity">
+              <button type="button" class="abtn sm danger" (click)="removeLine($index)" [disabled]="newOrder.items.length === 1">&times;</button>
+            </div>
+          }
+        </div>
+        <div class="row3">
+          <div><label>Discount</label><input class="ainput" type="number" min="0" step="0.01" name="discount" [(ngModel)]="newOrder.discountAmount"></div>
+          <div><label>Tax %</label><input class="ainput" type="number" min="0" step="0.1" name="taxRate" [(ngModel)]="newOrder.taxRate"></div>
+          <div><label>Delivery Charge</label><input class="ainput" type="number" min="0" step="0.01" name="delivery" [(ngModel)]="newOrder.deliveryCharges"></div>
+        </div>
+        <div><label>Order Notes</label><input class="ainput" name="notes" [(ngModel)]="newOrder.notes" placeholder="Optional delivery instructions"></div>
+        <div class="actions">
+          <button type="button" class="abtn" (click)="createOpen = false">Cancel</button>
+          <button type="submit" class="abtn primary" [disabled]="saving">{{ saving ? 'Creating...' : 'Create Order' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

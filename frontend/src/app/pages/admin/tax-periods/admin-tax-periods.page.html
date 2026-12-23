@@ -1,0 +1,91 @@
+<div class="page-head">
+  <div>
+    <h1>Tax Periods &amp; Rates</h1>
+    <p>Create and manage tax periods and tax percentages applied to products</p>
+  </div>
+  <button class="abtn primary" (click)="openAdd()">+ Add Tax Period</button>
+</div>
+
+@if (notice) { <div class="aalert ok">{{ notice }}</div> }
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+<div class="admin-card toolbar">
+  <input class="ainput search" [(ngModel)]="search" placeholder="Search tax period or percentage...">
+  <button class="abtn" (click)="load()">Refresh</button>
+</div>
+
+<div class="admin-card">
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tax Period</th>
+          <th>Tax Percentage</th>
+          <th>Start Date</th>
+          <th>End Date</th>
+          <th>Default</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of filtered; track row.taxPeriodId) {
+          <tr>
+            <td><b>{{ row.periodName }}</b></td>
+            <td><span class="abadge info">{{ row.taxPercentage }}%</span></td>
+            <td>{{ row.startDate || '-' }}</td>
+            <td>{{ row.endDate || '-' }}</td>
+            <td><span class="abadge" [class]="row.isDefault ? 'abadge info' : 'abadge mute'">{{ row.isDefault ? 'Default' : 'Standard' }}</span></td>
+            <td><span class="abadge" [class]="row.isActive ? 'abadge ok' : 'abadge mute'">{{ row.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td class="acts">
+              <button class="abtn sm" (click)="openEdit(row)">Edit</button>
+              <button class="abtn sm danger" (click)="remove(row)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty">{{ loading ? 'Loading...' : 'No tax periods found.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (modalOpen) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>{{ editingId ? 'Edit Tax Period' : 'Add Tax Period' }}</h2>
+        <button class="abtn sm" (click)="closeModal()">Close</button>
+      </div>
+      @if (modalError) { <div class="aalert bad">{{ modalError }}</div> }
+      <form (ngSubmit)="save()" class="form-grid">
+        <div class="full">
+          <label>Tax Period Name *</label>
+          <input class="ainput" name="periodName" [(ngModel)]="form.periodName" placeholder="e.g. Standard VAT 2026 (5%)" required>
+        </div>
+        <div>
+          <label>Tax Percentage (%) *</label>
+          <input class="ainput" type="number" step="0.01" min="0" max="100" name="taxPercentage" [(ngModel)]="form.taxPercentage" required>
+        </div>
+        <div class="chk-wrap">
+          <label class="chk"><input type="checkbox" name="isDefault" [(ngModel)]="form.isDefault"> Default Tax Period</label>
+        </div>
+        <div>
+          <label>Start Date</label>
+          <input class="ainput" type="date" name="startDate" [(ngModel)]="form.startDate">
+        </div>
+        <div>
+          <label>End Date</label>
+          <input class="ainput" type="date" name="endDate" [(ngModel)]="form.endDate">
+        </div>
+        <div class="full chk-wrap">
+          <label class="chk"><input type="checkbox" name="isActive" [(ngModel)]="form.isActive"> Active</label>
+        </div>
+        <div class="full modal-actions">
+          <button type="button" class="abtn" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="abtn primary" [disabled]="saving">{{ saving ? 'Saving...' : 'Save Tax Period' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

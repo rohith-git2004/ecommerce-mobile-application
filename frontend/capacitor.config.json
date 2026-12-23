@@ -1,0 +1,7 @@
+{
+  "appId": "com.eurocloud.erp",
+  "appName": "EuroCloud ERP",
+  "webDir": "dist/eurocloud-erp/browser",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

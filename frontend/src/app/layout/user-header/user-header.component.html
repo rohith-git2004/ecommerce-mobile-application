@@ -1,0 +1,23 @@
+<header class="glass top">
+  <button class="burger" (click)="menuOpen = true; popOpen = false" aria-label="Open menu">
+    <svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></svg>
+  </button>
+  <img src="assets/logo.jpg" alt="EuroCloud Shop">
+  <div class="t"><b>EuroCloud Shop</b><small>Welcome, {{ auth.user?.fullName || auth.user?.email }}</small></div>
+  <button class="avatar" (click)="popOpen = !popOpen" aria-label="Profile">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5z"/></svg>
+    <span class="dot"></span>
+  </button>
+</header>
+
+@if (popOpen) {
+  <div class="back" (click)="popOpen = false"></div>
+  <div class="glass pop">
+    <button (click)="goProfile()">Edit Profile</button>
+    <button class="out" (click)="logout()">Logout</button>
+  </div>
+}
+
+<main><router-outlet /></main>
+
+<app-side-menu [open]="menuOpen" (closed)="menuOpen = false" />

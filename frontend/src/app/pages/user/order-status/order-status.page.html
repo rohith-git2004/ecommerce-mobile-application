@@ -1,0 +1,13 @@
+<div class="page">
+  <div class="back-bar"><a class="back-btn" routerLink="/shop">&larr; Back to Shop</a></div>
+  <h2>My Orders</h2>
+  <p class="err" *ngIf="error">{{ error }}</p>
+  <p *ngIf="!list && !error">Loading…</p>
+  <p *ngIf="list && !list.length">No orders yet. <a routerLink="/shop">Start shopping</a></p>
+  <div class="card" *ngFor="let o of list">
+    <div class="row"><b>Order #{{ o.id }}</b><span class="tag" [ngClass]="o.status">{{ label[o.status] || o.status }}</span></div>
+    <div class="row"><small>{{ o.created }} · {{ o.items.length }} item(s)</small><b>AED {{ o.total | number:'1.2-2' }}</b></div>
+    <div class="row"><small>Payment</small><small>{{ ['CONFIRMED','PACKED','SHIPPED','DELIVERED'].includes(o.status) ? 'Paid (test)' : 'Not paid' }}</small></div>
+    <button class="btn" [routerLink]="['/orders', o.id]">View details</button>
+  </div>
+</div>

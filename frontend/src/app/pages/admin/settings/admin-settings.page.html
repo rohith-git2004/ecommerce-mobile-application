@@ -1,0 +1,35 @@
+<div class="page-head">
+  <div>
+    <h1>Application Settings</h1>
+    <p>Configure store details, tax &amp; currency, shipping charges, payment methods, and stock thresholds</p>
+  </div>
+  <button class="abtn primary" (click)="save()" [disabled]="saving">{{ saving ? 'Saving...' : 'Save Settings' }}</button>
+</div>
+
+@if (notice) { <div class="aalert ok">{{ notice }}</div> }
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+<div class="cat-grid">
+  @for (cat of categories; track cat) {
+    <div class="admin-card">
+      <h2 class="cat-title">{{ cat }} Settings</h2>
+      <div class="settings-list">
+        @for (s of byCategory(cat); track s.settingKey) {
+          <div class="set-row">
+            <div class="set-meta">
+              <b>{{ labelFor(s.settingKey) }}</b>
+              <small>{{ s.description || s.settingKey }}</small>
+            </div>
+            @if (isBool(s)) {
+              <button type="button" class="toggle-btn" [class.on]="s.settingValue === 'true'" (click)="toggleBool(s)">
+                {{ s.settingValue === 'true' ? 'Enabled' : 'Disabled' }}
+              </button>
+            } @else {
+              <input class="ainput" [(ngModel)]="s.settingValue">
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

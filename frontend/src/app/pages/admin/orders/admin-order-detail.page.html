@@ -1,0 +1,113 @@
+<div class="page-head">
+  <div>
+    <h1>Order {{ order?.orderNumber || '' }}</h1>
+    <p>Detailed order breakdown, delivery info, payment records, and status history</p>
+  </div>
+  <a routerLink="/admin/orders" class="abtn back-btn">&larr; Back to Orders</a>
+</div>
+
+@if (notice) { <div class="aalert ok">{{ notice }}</div> }
+@if (error) { <div class="aalert bad">{{ error }}</div> }
+
+@if (order) {
+  <div class="grid2">
+    <div class="admin-card">
+      <h3>Order Information</h3>
+      <div class="kv">
+        <span>Order Number</span><b>{{ order.orderNumber }}</b>
+        <span>Order Date</span><b>{{ dateStr(order.orderDate) }}</b>
+        <span>Order Status</span><span class="abadge" [class]="tone(order.orderStatus)">{{ order.orderStatus }}</span>
+        <span>Payment Method</span><b>{{ order.paymentMethod }}</b>
+        <span>Payment Status</span><span class="abadge" [class]="tone(order.paymentStatus)">{{ order.paymentStatus }}</span>
+        <span>Notes</span><span>{{ order.notes || '—' }}</span>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h3>Customer &amp; Delivery Address</h3>
+      <div class="kv">
+        <span>Customer</span><a [routerLink]="['/admin/customers', order.customerId]" class="lnk"><b>{{ order.customerName }}</b></a>
+        <span>Email</span><span>{{ order.customerEmail }}</span>
+        <span>Phone</span><span>{{ order.customerPhone || '—' }}</span>
+        <span>Delivery Address</span>
+        <span>
+          @if (order.shippingAddress) {
+            {{ order.shippingAddress.recipientName }}, {{ order.shippingAddress.line1 }}, {{ order.shippingAddress.city }}, {{ order.shippingAddress.country }}
+          } @else { — }
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-card sec">
+    <h3>Update Order Status</h3>
+    @if (order.allowedNextStatuses?.length) {
+      <div class="status-form">
+        <select class="aselect" [(ngModel)]="nextStatus">
+          @for (s of order.allowedNextStatuses; track s) { <option [value]="s">{{ s }}</option> }
+        </select>
+        <input class="ainput" [(ngModel)]="statusNotes" placeholder="Status change notes (optional)">
+        <button class="abtn primary" (click)="updateStatus()" [disabled]="updating">{{ updating ? 'Updating...' : 'Update Status' }}</button>
+      </div>
+    } @else {
+      <p class="mute">Order is in terminal status (<b>{{ order.orderStatus }}</b>) and cannot transition further.</p>
+    }
+  </div>
+
+  <div class="admin-card sec">
+    <h3>Order Items</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Product</th><th>SKU</th><th>Unit Price</th><th>Quantity</th><th>Line Total</th></tr></thead>
+        <tbody>
+          @for (i of order.items; track i.orderItemId) {
+            <tr>
+              <td><b>{{ i.productName }}</b></td><td><code>{{ i.sku }}</code></td>
+              <td>{{ money(i.unitPrice) }}</td><td>{{ i.quantity }}</td><td><b>{{ money(i.lineTotal) }}</b></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="totals">
+      <div><span>Subtotal</span><b>{{ money(order.subTotal) }}</b></div>
+      <div><span>Discount</span><b>-{{ money(order.discountAmount) }}</b></div>
+      <div><span>Tax</span><b>{{ money(order.taxAmount) }}</b></div>
+      <div><span>Delivery Charges</span><b>{{ money(order.deliveryCharges) }}</b></div>
+      <div class="grand"><span>Grand Total</span><b>{{ money(order.grandTotal) }}</b></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="admin-card">
+      <h3>Payment Information</h3>
+      @if (order.payment) {
+        <div class="kv">
+          <span>Amount Due</span><b>{{ money(order.payment.amountDue) }}</b>
+          <span>Amount Paid</span><b>{{ money(order.payment.amountPaid) }}</b>
+          <span>Refunded</span><b>{{ money(order.payment.refundAmount) }}</b>
+          <span>COD Collection</span><b>{{ order.payment.codCollectionStatus || 'N/A' }}</b>
+          <span>Collected By</span><span>{{ order.payment.collectedBy || '—' }}</span>
+        </div>
+      }
+      @if (order.transactions?.length) {
+        <h4 class="subh">Transactions</h4>
+        @for (t of order.transactions; track t.transactionId) {
+          <div class="tx-row"><span>{{ t.transactionCode }} ({{ t.transactionType }})</span><b>{{ money(t.amount) }} · {{ t.status }}</b></div>
+        }
+      }
+    </div>
+
+    <div class="admin-card">
+      <h3>Order Status History</h3>
+      <div class="hist-list">
+        @for (h of order.statusHistory; track h.historyId) {
+          <div class="hist-item">
+            <div class="hist-top"><b>{{ h.previousStatus ? (h.previousStatus + ' → ' + h.newStatus) : h.newStatus }}</b><small>{{ dateStr(h.changedAt) }}</small></div>
+            <div class="hist-note">{{ h.notes || '—' }} @if (h.changedByName) { · by {{ h.changedByName }} }</div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

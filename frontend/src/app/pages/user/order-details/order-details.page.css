@@ -1,0 +1,6 @@
+ol { list-style:none; padding:0; margin:0; }
+li { position:relative; padding:0 0 22px 34px; color:#7b89a6; }
+li::before { content:""; position:absolute; left:4px; top:2px; width:16px; height:16px; border-radius:50%; background:#dbe6f5; }
+li::after { content:""; position:absolute; left:11px; top:20px; bottom:0; width:2px; background:#dbe6f5; }
+li:last-child { padding-bottom:0; } li:last-child::after { display:none; }
+li.done { color:#0b2350; font-weight:600; } li.done::before, li.done::after { background:#14803c; }

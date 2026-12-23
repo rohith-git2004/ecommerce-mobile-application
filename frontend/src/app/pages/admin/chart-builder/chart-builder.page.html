@@ -1,0 +1,98 @@
+<h2>Chart Builder</h2>
+<p class="sub">Tap a group to open it, then tap a field (or drag it into a box).</p>
+
+<div class="pick">
+  <!-- left: field groups (all closed until tapped) -->
+  <div class="glass tg card pop-in">
+    <h3>Fields</h3>
+    @if (!fields.length) { <p class="ld">Loading…</p> }
+
+    <div class="ag" [class.open]="open === 'd'">
+      <button class="ah" (click)="toggle('d')"><span>Dimensions</span><span class="chev">&#9656;</span></button>
+      @if (open === 'd') {
+        <div class="al">
+          @for (f of dims; track f.k) {
+            <div class="chip" [class.sel]="used(f.k)" (pointerdown)="down($event, f)">
+              <span class="h">&#8942;&#8942;</span>
+              <span class="n" (click)="add(f.k)">{{ f.n }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="ag" [class.open]="open === 'm'">
+      <button class="ah" (click)="toggle('m')"><span>Measures</span><span class="chev">&#9656;</span></button>
+      @if (open === 'm') {
+        <div class="al">
+          @for (f of meas; track f.k) {
+            <div class="chip m" [class.sel]="used(f.k)" (pointerdown)="down($event, f)">
+              <span class="h">&#8942;&#8942;</span>
+              <span class="n" (click)="add(f.k)">{{ f.n }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="ag" [class.open]="open === 't'">
+      <button class="ah" (click)="toggle('t')"><span>Chart type<em>{{ typeName }}</em></span><span class="chev">&#9656;</span></button>
+      @if (open === 't') {
+        <div class="al">
+          @for (t of types; track t.k) {
+            <button class="ct" [class.on]="b.type === t.k" (click)="pickType(t.k)">{{ t.n }}</button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- right: drop boxes -->
+  <div class="glass tg card pop-in zs" style="animation-delay:100ms">
+    <div class="zone">
+      <p class="z">Group by</p>
+      @if (b.dim) {
+        <div class="chip"><span class="n">{{ name(b.dim) }}</span><button class="x" (click)="remove(b.dim)" aria-label="Remove">&times;</button></div>
+      } @else {
+        <div class="ph">Drop dimension here</div>
+      }
+    </div>
+
+    <div class="zone">
+      <p class="z">Values</p>
+      @for (v of b.vals; track v) {
+        <div class="chip m"><span class="n">{{ name(v) }}</span><button class="x" (click)="remove(v)" aria-label="Remove">&times;</button></div>
+      } @empty {
+        <div class="ph">Drop measures here</div>
+      }
+    </div>
+
+    <button class="btn" (click)="reset()">Reset</button>
+  </div>
+</div>
+
+<!-- graph -->
+<div class="card wg pop-in" style="animation-delay:200ms">
+  <div class="cv">
+    <canvas #cv></canvas>
+    @if (status !== 'ready') {
+      <div class="msg" [class.over]="status === 'loading' && !!chart">
+        @switch (status) {
+          @case ('loading') {
+            <span class="spinner"></span> Preparing data… (first start can take a minute)
+          }
+          @case ('idle') {
+            Pick a dimension and at least one value to see the graph.
+          }
+          @case ('empty') {
+            No data for this selection.
+          }
+          @case ('error') {
+            <span class="err">{{ error }}</span>
+            <button class="btn" (click)="run()">Retry</button>
+          }
+        }
+      </div>
+    }
+  </div>
+</div>
